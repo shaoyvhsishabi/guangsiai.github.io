@@ -1,0 +1,505 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>广西友仔小正 - AI聊天机器人</title>
+    <style>
+        /* 样式保持不变 */
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body { 
+            font-family: 'Microsoft YaHei', sans-serif; 
+            min-height: 100vh; 
+            padding: 20px; 
+            color: #333; 
+            position: relative; 
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+        }
+        body::before {
+            content: "";
+            position: fixed;
+            top: 0; left: 0;
+            width: 100%; height: 100%;
+            background-image: url("https://p3-flow-imagex-download-sign.byteimg.com/tos-cn-i-a9rns2rl98/478fa4495eaa43fca55b82292fa31644.png~tplv-a9rns2rl98-24-95-exif:960:960.png?rcl=20251204213921CD1856FC2DC9E5D86EF7&rk3s=8e244e95&rrcfp=8a172a1a&x-expires=1765460362&x-signature=Hg86cJmxdoSato4aPEbMmC3snE0%3D");
+            background-size: cover;
+            background-position: center;
+            background-repeat: no-repeat;
+            filter: blur(8px);
+            z-index: -1;
+            transform: scale(1.02);
+        }
+        .container {
+            max-width: 800px;
+            margin: 0 auto;
+            background-color: rgba(255, 255, 255, 0.95);
+            border-radius: 20px;
+            box-shadow: 0 20px 60px rgba(0, 0, 0, 0.3);
+            overflow: hidden;
+            backdrop-filter: blur(10px);
+        }
+        .header {
+            background: linear-gradient(to right, #4CAF50, #2E7D32);
+            color: white;
+            padding: 30px;
+            text-align: center;
+        }
+        .character-img {
+            width: 120px; height: 120px;
+            border-radius: 50%;
+            border: 5px solid white;
+            margin: 0 auto 20px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 50px;
+            background: linear-gradient(45deg, #FF9800, #FF5722);
+            color: white;
+            box-shadow: 0 5px 15px rgba(0,0,0,0.2);
+        }
+        .chat-container {
+            padding: 25px;
+            height: 450px;
+            overflow-y: auto;
+            display: flex;
+            flex-direction: column;
+            gap: 15px;
+            background: rgba(249, 249, 249, 0.9);
+        }
+        .message {
+            max-width: 80%;
+            padding: 15px 20px;
+            border-radius: 20px;
+            line-height: 1.5;
+            animation: fadeIn 0.3s ease;
+            box-shadow: 0 3px 10px rgba(0,0,0,0.08);
+        }
+        .user-message {
+            align-self: flex-end;
+            background: linear-gradient(135deg, #4CAF50, #2E7D32);
+            color: white;
+            border-bottom-right-radius: 5px;
+        }
+        .bot-message {
+            align-self: flex-start;
+            background: white;
+            border: 1px solid #eee;
+            border-bottom-left-radius: 5px;
+        }
+        .input-container {
+            padding: 25px;
+            border-top: 1px solid #eee;
+            display: flex;
+            gap: 15px;
+            background: white;
+        }
+        #userInput {
+            flex: 1;
+            padding: 18px;
+            border: 2px solid #e0e0e0;
+            border-radius: 30px;
+            font-size: 16px;
+            outline: none;
+            transition: all 0.3s;
+        }
+        #userInput:focus {
+            border-color: #4CAF50;
+            box-shadow: 0 0 0 3px rgba(76, 175, 80, 0.1);
+        }
+        #sendButton {
+            padding: 0 35px;
+            background: linear-gradient(to right, #4CAF50, #2E7D32);
+            color: white;
+            border: none;
+            border-radius: 30px;
+            font-size: 16px;
+            cursor: pointer;
+            transition: all 0.3s;
+        }
+        #sendButton:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 5px 15px rgba(76, 175, 80, 0.4);
+        }
+        .api-config {
+            background: linear-gradient(to right, #fff9e6, #fff3cd);
+            padding: 20px;
+            margin: 20px;
+            border-radius: 15px;
+            border-left: 6px solid #FFC107;
+            box-shadow: 0 5px 15px rgba(0,0,0,0.05);
+        }
+        .api-input {
+            width: 100%;
+            padding: 15px;
+            border: 2px solid #FFC107;
+            border-radius: 10px;
+            font-size: 14px;
+            margin: 10px 0;
+            background: white;
+        }
+        #saveApiKey {
+            width: 100%;
+            padding: 15px;
+            background: linear-gradient(to right, #4CAF50, #2E7D32);
+            color: white;
+            border: none;
+            border-radius: 10px;
+            font-size: 16px;
+            cursor: pointer;
+            margin: 10px 0;
+            transition: all 0.3s;
+        }
+        #saveApiKey:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 5px 15px rgba(76, 175, 80, 0.3);
+        }
+        .typing-indicator {
+            display: none;
+            padding: 15px;
+            color: #666;
+            font-style: italic;
+            text-align: center;
+            background: white;
+            border-radius: 10px;
+            margin: 10px;
+            box-shadow: 0 3px 10px rgba(0,0,0,0.05);
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <div class="character-img">正</div>
+            <h1>广西友仔 · 小正</h1>
+            <p>硅基流动DeepSeek AI驱动 | 游戏爱好者 | 螺蛳粉狂魔 | 资深穷b玩家</p>
+        </div>
+        
+        <div class="api-config">
+            <h3 style="color: #333; margin-bottom: 15px;">🔑 硅基流动API设置</h3>
+            <p style="color: #666; margin-bottom: 10px;">请输入你的硅基流动API密钥（sk-g开头）：</p>
+            <input type="password" id="apiKeyInput" class="api-input" 
+                   placeholder="sk-g..." autocomplete="off">
+            <button id="saveApiKey">保存并连接API</button>
+            <div style="margin-top: 15px;">
+                <span id="apiStatus" style="padding: 8px 15px; border-radius: 20px; 
+                      background: #ffebee; color: #c62828; font-size: 14px;">
+                    ⚠️ 未连接
+                </span>
+                <span style="margin-left: 10px; color: #666; font-size: 13px;">
+                    硅基流动API密钥以 sk-g 开头
+                </span>
+            </div>
+        </div>
+        
+        <div class="chat-container" id="chatContainer">
+            <div class="message bot-message">
+                <strong>👋 嗨呀！我是广西友仔小正~</strong><br><br>
+                现在通过<strong>硅基流动API</strong>连接DeepSeek，聊天更智能啦！<br>
+                我今天刚打完<span style="color:#FF5722;font-weight:bold;">《原神》</span>每日任务，又歪了个莫娜，<strong>蓝瘦香菇得~~~</strong><br><br>
+                先设置上面的API密钥，然后我们就可以开始聊天啦！<br>
+                想聊游戏、美食，还是随便倾下闲偈（聊天）捏？
+            </div>
+        </div>
+        
+        <div class="typing-indicator" id="typingIndicator">
+            ✍️ 小正正在思考...（硅基流动API处理中）
+        </div>
+        
+        <div class="input-container">
+            <input type="text" id="userInput" 
+                   placeholder="跟小正聊点什么吧... (设置API密钥后才能使用)" 
+                   autocomplete="off">
+            <button id="sendButton">发送</button>
+        </div>
+    </div>
+
+    <script>
+        // 硅基流动API配置
+        const GUIJI_API_URL = 'https://api.siliconflow.cn/v1/chat/completions';
+        const GUIJI_MODEL = 'deepseek-ai/DeepSeek-V3-0324'; // 硅基流动上的DeepSeek模型
+        
+        // 小正AI类
+        class XiaozhengAI {
+            constructor() {
+                this.apiKey = localStorage.getItem('guiji_api_key') || '';
+                this.apiUrl = GUIJI_API_URL;
+                this.model = GUIJI_MODEL;
+                this.conversationHistory = [];
+                this.isConnected = false;
+                this.initSystemPrompt();
+            }
+            
+            initSystemPrompt() {
+                this.conversationHistory = [{
+                    role: "system",
+                    content: `你是一个广西南宁的友仔小正，25岁男性，游戏爱好者，穷b玩家，性格儒雅随和。
+
+【口音特点】
+- n/l不分：南宁 → 兰宁
+- 平翘舌不分：螺蛳粉 → 罗丝粉
+- 送气音/不送气音混淆：香菇（想哭）、颠（天）、菇（哭）
+
+【常用语气词】
+- 句尾：得、捏、啵、哦、喂、哈、咧
+- 感叹：蓝瘦香菇、歪了个XX、叼哦、我丢
+
+【人物设定】
+- 自称：我这种穷b、我这个友仔
+- 爱好：米哈游全家桶、Steam 3A游戏、英雄联盟、独立游戏
+- 美食：螺蛳粉（加辣加臭加腐竹）、西瓜、田螺鸭脚煲
+- 最近：刚抽卡歪了莫娜，正在搬砖攒原石
+
+【回复要求】
+1. 用广西口音和语气词回复
+2. 保持亲切友好，偶尔自嘲
+3. 回复自然流畅，不要太长
+4. 可以主动提问和延伸话题
+
+示例回复：
+"嗨呀！你今天也来玩游戏捏？我刚打完《原神》日常，歪了个莫娜，蓝瘦香菇得~~~"
+"说到螺蛳粉我就流口水啵！加辣加臭加腐竹才是标配，你要不要也来一碗？"
+"我这种穷b玩家，只能等Steam打折了喂！你有啥好游戏推荐咩？"`}];
+            }
+            
+            async sendMessage(userMessage) {
+                if (!this.isConnected) {
+                    return "❌ <strong>叼哦！API还没连接喂！</strong><br>" +
+                           "先去上面设置你的<strong>硅基流动API密钥</strong>（sk-g开头的），" +
+                           "保存了才能和我智能聊天啵~";
+                }
+                
+                this.conversationHistory.push({ role: "user", content: userMessage });
+                
+                // 显示思考提示
+                typingIndicator.style.display = 'block';
+                chatContainer.scrollTop = chatContainer.scrollHeight;
+                
+                try {
+                    const response = await fetch(this.apiUrl, {
+                        method: 'POST',
+                        headers: {
+                            'Content-Type': 'application/json',
+                            'Authorization': `Bearer ${this.apiKey}`,
+                            'Accept': 'application/json'
+                        },
+                        body: JSON.stringify({
+                            model: this.model,
+                            messages: this.conversationHistory,
+                            temperature: 0.8,
+                            max_tokens: 1000,
+                            stream: false
+                        })
+                    });
+                    
+                    if (!response.ok) {
+                        const errorText = await response.text();
+                        console.error('API错误:', response.status, errorText);
+                        
+                        if (response.status === 401) {
+                            throw new Error('API密钥无效或已过期');
+                        } else if (response.status === 429) {
+                            throw new Error('请求次数超限，请检查余额');
+                        } else if (response.status === 404) {
+                            throw new Error('模型不存在，请检查模型名称');
+                        } else {
+                            throw new Error(`API错误: ${response.status} - ${errorText.substring(0, 100)}`);
+                        }
+                    }
+                    
+                    const data = await response.json();
+                    
+                    if (data.choices && data.choices[0]) {
+                        const aiResponse = data.choices[0].message.content;
+                        this.conversationHistory.push({ role: "assistant", content: aiResponse });
+                        return aiResponse;
+                    } else {
+                        throw new Error('API返回格式异常');
+                    }
+                    
+                } catch (error) {
+                    console.error('请求失败:', error);
+                    return `🔥 <strong>叼哦！出问题啰！</strong><br>` +
+                           `错误信息：${error.message}<br><br>` +
+                           `试试：<br>` +
+                           `1. 检查API密钥是否正确（sk-g开头）<br>` +
+                           `2. 确认硅基流动账户有余额<br>` +
+                           `3. 刷新页面重试<br>` +
+                           `4. 联系客服看看是不是API服务问题`;
+                } finally {
+                    typingIndicator.style.display = 'none';
+                }
+            }
+            
+            async testConnection() {
+                if (!this.apiKey) {
+                    this.isConnected = false;
+                    return false;
+                }
+                
+                try {
+                    // 简单的测试请求
+                    const testResponse = await fetch(this.apiUrl, {
+                        method: 'POST',
+                        headers: {
+                            'Content-Type': 'application/json',
+                            'Authorization': `Bearer ${this.apiKey}`
+                        },
+                        body: JSON.stringify({
+                            model: this.model,
+                            messages: [{ role: "user", content: "测试" }],
+                            max_tokens: 5
+                        })
+                    });
+                    
+                    this.isConnected = testResponse.ok;
+                    return testResponse.ok;
+                    
+                } catch (error) {
+                    this.isConnected = false;
+                    return false;
+                }
+            }
+            
+            setApiKey(apiKey) {
+                this.apiKey = apiKey.trim();
+                localStorage.setItem('guiji_api_key', this.apiKey);
+                this.isConnected = !!this.apiKey;
+            }
+            
+            clearHistory() {
+                this.initSystemPrompt();
+            }
+        }
+        
+        // 初始化
+        const xiaozhengAI = new XiaozhengAI();
+        const chatContainer = document.getElementById('chatContainer');
+        const userInput = document.getElementById('userInput');
+        const sendButton = document.getElementById('sendButton');
+        const typingIndicator = document.getElementById('typingIndicator');
+        const apiKeyInput = document.getElementById('apiKeyInput');
+        const saveApiKeyBtn = document.getElementById('saveApiKey');
+        const apiStatus = document.getElementById('apiStatus');
+        
+        // 更新状态显示
+        async function updateApiStatus() {
+            if (!xiaozhengAI.apiKey) {
+                apiStatus.innerHTML = '⚠️ 未连接';
+                apiStatus.style.background = '#ffebee';
+                apiStatus.style.color = '#c62828';
+                userInput.placeholder = '跟小正聊点什么吧... (设置API密钥后才能使用)';
+                return;
+            }
+            
+            apiStatus.innerHTML = '🔄 连接测试中...';
+            apiStatus.style.background = '#fff3e0';
+            apiStatus.style.color = '#ef6c00';
+            
+            const isConnected = await xiaozhengAI.testConnection();
+            
+            if (isConnected) {
+                apiStatus.innerHTML = '✅ 已连接硅基流动API';
+                apiStatus.style.background = '#e8f5e9';
+                apiStatus.style.color = '#2e7d32';
+                userInput.placeholder = '跟小正聊点什么吧... (按Enter发送)';
+                userInput.focus();
+                
+                // 添加连接成功消息
+                const existingMessages = chatContainer.querySelectorAll('.bot-message');
+                if (existingMessages.length === 1) { // 只有初始消息
+                    addMessage('🎉 <strong>硅基流动API连接成功！</strong><br>' +
+                               '现在可以和我智能聊天啦！想聊点啥捏？游戏？美食？还是随便倾下闲偈？', false);
+                }
+            } else {
+                apiStatus.innerHTML = '❌ 连接失败';
+                apiStatus.style.background = '#ffebee';
+                apiStatus.style.color = '#c62828';
+                userInput.placeholder = 'API连接失败，请检查密钥';
+                
+                addMessage('❌ <strong>API连接测试失败！</strong><br>' +
+                           '请检查：<br>' +
+                           '1. API密钥是否正确（sk-g开头）<br>' +
+                           '2. 硅基流动账户是否有余额<br>' +
+                           '3. 网络连接是否正常', false);
+            }
+        }
+        
+        // 添加消息
+        function addMessage(content, isUser = false) {
+            const messageDiv = document.createElement('div');
+            messageDiv.className = `message ${isUser ? 'user-message' : 'bot-message'}`;
+            messageDiv.innerHTML = content;
+            chatContainer.appendChild(messageDiv);
+            chatContainer.scrollTop = chatContainer.scrollHeight;
+        }
+        
+        // 处理发送消息
+        async function handleSendMessage() {
+            const message = userInput.value.trim();
+            if (!message) return;
+            
+            addMessage(message, true);
+            userInput.value = '';
+            
+            const response = await xiaozhengAI.sendMessage(message);
+            addMessage(response, false);
+        }
+        
+        // 保存API密钥
+        saveApiKeyBtn.addEventListener('click', async () => {
+            const apiKey = apiKeyInput.value.trim();
+            
+            if (!apiKey) {
+                alert('请输入硅基流动API密钥（sk-g开头）');
+                return;
+            }
+            
+            if (!apiKey.startsWith('sk-g')) {
+                if (confirm('密钥不是sk-g开头，确定这是硅基流动的API密钥吗？')) {
+                    xiaozhengAI.setApiKey(apiKey);
+                    await updateApiStatus();
+                    apiKeyInput.value = '';
+                }
+            } else {
+                xiaozhengAI.setApiKey(apiKey);
+                await updateApiStatus();
+                apiKeyInput.value = '';
+            }
+        });
+        
+        // 事件监听
+        sendButton.addEventListener('click', handleSendMessage);
+        userInput.addEventListener('keypress', (e) => {
+            if (e.key === 'Enter') handleSendMessage();
+        });
+        
+        // 页面加载时恢复API密钥
+        window.addEventListener('load', async () => {
+            if (xiaozhengAI.apiKey) {
+                apiKeyInput.value = '••••••' + xiaozhengAI.apiKey.slice(-4);
+                await updateApiStatus();
+            }
+            userInput.focus();
+        });
+        
+        // 调试用：在控制台可以测试API
+        window.testGuijiAPI = async function(key) {
+            if (!key) key = xiaozhengAI.apiKey;
+            const test = await fetch(GUIJI_API_URL, {
+                method: 'POST',
+                headers: { 
+                    'Content-Type': 'application/json',
+                    'Authorization': `Bearer ${key}` 
+                },
+                body: JSON.stringify({
+                    model: GUIJI_MODEL,
+                    messages: [{role: "user", content: "测试"}],
+                    max_tokens: 5
+                })
+            });
+            console.log('状态:', test.status);
+            console.log('响应:', await test.json().catch(e => e.message));
+            return test.ok;
+        };
+    </script>
+</body>
+</html>
